@@ -1,0 +1,57 @@
+version: "3"
+
+vars:
+  FEATURES: '{{.FEATURES | default "ndarray"}}'
+
+tasks:
+  build:
+    desc: Build the project
+    cmds:
+      - cargo build --release --features {{.FEATURES}}
+
+  check:
+    desc: Type-check without building
+    cmds:
+      - cargo check --all-targets --features {{.FEATURES}}
+
+  train:
+    desc: Run training
+    cmds:
+      - cargo run --release --bin train --features {{.FEATURES}} -- {{.CLI_ARGS}}
+
+  eval:
+    desc: Run evaluation
+    cmds:
+      - cargo run --release --bin eval --features {{.FEATURES}} -- {{.CLI_ARGS}}
+
+  infer:
+    desc: Run inference
+    cmds:
+      - cargo run --release --bin infer --features {{.FEATURES}} -- {{.CLI_ARGS}}
+
+  fmt:
+    desc: Format code
+    cmds:
+      - cargo fmt
+
+  clippy:
+    desc: Run clippy lints
+    cmds:
+      - cargo clippy --all-targets --features {{.FEATURES}} -- -D warnings
+
+  test:
+    desc: Run tests
+    cmds:
+      - cargo test --features {{.FEATURES}}
+
+  modal:train:
+    desc: Upload source, build, and train on Modal (GPU)
+    cmds:
+      - modal volume create burn-bert-src 2>/dev/null || true
+      - modal volume create burn-bert-output 2>/dev/null || true
+      - modal volume create hf-cache 2>/dev/null || true
+      - modal volume put burn-bert-src ./src /src
+      - modal volume put burn-bert-src ./Cargo.toml /Cargo.toml
+      - modal volume put burn-bert-src ./Cargo.lock /Cargo.lock
+      - modal run modal/train.py --action build
+      - modal run modal/train.py --action train {{.CLI_ARGS}}
